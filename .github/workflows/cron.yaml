@@ -1,5 +1,5 @@
 # Friday survey + Sunday warm-up. Vercel Hobby crons have no retries/alerts, so the critical ones live here.
-# Times are UTC; Kyiv is UTC+2 (winter) / UTC+3 (summer). Needs repo secrets SERVER and CRON_SECRET.
+# Times are UTC; Kyiv is UTC+2 (winter) / UTC+3 (summer). Needs repo secret CRON_SECRET (SERVER is optional).
 name: Bot cron
 
 on:
@@ -18,11 +18,16 @@ jobs:
     steps:
       - name: Call bot
         env:
-          SERVER: ${{ secrets.SERVER }}
+          SERVER: ${{ secrets.SERVER || 'https://dodibot.vercel.app' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           SCHEDULE: ${{ github.event.schedule }}
           INPUT_PATH: ${{ github.event.inputs.path }}
         run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo '::error::Repo secret CRON_SECRET is not set (must match CRON_SECRET in Vercel)'
+            exit 1
+          fi
+          SERVER="${SERVER%/}"
           case "$SCHEDULE" in
             '5 5 * * 5') URL="$SERVER/cron/survey" ;;
             *) URL="$SERVER${INPUT_PATH:-/cron/wake}" ;;
